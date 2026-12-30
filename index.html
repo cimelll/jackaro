@@ -179,7 +179,7 @@ function newGame(){token++;pawns=fresh();deck=[];hands=[[],[]];deal();pawns[0].p
 function startTurn(o){turn=o;sel=act=null;picks=[];steps=null;busy=false;dropped=false;left=20;clearInterval(clock);const t=token;render();tick();if(o===SIDE)sfx('turn');
 clock=setInterval(()=>{if($('#dlg').open||$('#help').open||document.hidden)return;left--;tick();if(left>0&&left<=5&&turn===SIDE)sfx('warn');if(left<=0){clearInterval(clock);if(online&&turn!==SIDE)return;const c=hands[turn][Math.random()*hands[turn].length|0];if(c)play(c,null);}},1000);
 if(o!==SIDE&&!online)setTimeout(()=>{if(t===token&&turn===1&&!over)bot()},1400)}
-function tick(){['A','B'].forEach((x,o)=>{const e=$('#tm'+x),on=o===turn&&!over;e.style.display=on?'grid':'none';e.textContent=left;e.style.background=`conic-gradient(#0000 ${(20-left)*18}deg,#000000a8 0)`})}
+function tick(){['A','B'].forEach((x,o)=>{const e=$('#tm'+x),on=(x==='A'?SIDE:1-SIDE)===turn&&!over;e.style.display=on?'grid':'none';e.textContent=left;e.style.background=`conic-gradient(#0000 ${(20-left)*18}deg,#000000a8 0)`})}
 function bot(){if($('#dlg').open||$('#help').open){const t=token;return setTimeout(()=>{if(t===token&&turn===1)bot()},800)}
 let best=null;hands[1].forEach(c=>legal(1,c).forEach(m=>{const v=score(m.state,1)-score(pawns,1)+(m.burn?6:0)+bonus(pawns,m.state,1)[1]*6+(won(m.state,1)?1e4:0)+Math.random();if(!best||v>best.v)best={c,m,v}}));
 if(best)play(best.c,best.m);else play(hands[1][0],null)}
@@ -402,23 +402,26 @@ ed.onclick=openEdit;
 function uiClick(){try{unlock();if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(560,t+.05);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.1);o.connect(g);g.connect(sfxG);o.start(t);o.stop(t+.11)}catch(e){}}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button'))uiClick()},true);
 const SB_URL='https://knmuvuiwjblmcoymhylm.supabase.co',SB_KEY='sb_publishable_QiK1sdhSKvSnGOjDshc52Q_g9mFC8qn';
-let sbc=null;
+let sbc=null,oppProf=null;
 function loadSb(){return new Promise((res,rej)=>{if(window.supabase)return res(window.supabase);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';s.onload=()=>res(window.supabase);s.onerror=()=>rej(new Error('load'));document.head.append(s)})}
 async function db(){if(!sbc){const lib=await loadSb();sbc=lib.createClient(SB_URL,SB_KEY)}return sbc}
 function roomMsg(t){$('#rmsg').textContent=t}
+function myProf(){return{name:store('vp_name')||'verra',photo:store('vp_photo')||null,gender:store('vp_gender')||null}}
+function setOpp(p){oppProf=p||null;const nb=$('#nameB'),av=$('#avB'),svg=av.querySelector('svg');if(!p){nb.textContent='Bot Rhea';av.style.backgroundImage='';av.style.borderColor='';if(svg)svg.hidden=false;return}nb.textContent=p.name||'Lawan';av.style.backgroundImage=p.photo?`url(${p.photo})`:'';if(svg)svg.hidden=!!p.photo;av.style.borderColor=p.gender==='pink'?'#ff4f9e':p.gender==='blue'?'#3b82ff':''}
 function advance(n){startTurn(n);if(online)pushSnap()}
-async function pushSnap(){if(!online)return;try{const d=await db();await d.from('rooms').update({state:{phase:'play',by:SIDE,snap:{pawns,hands,deck,turn,over,last}},updated_at:new Date().toISOString()}).eq('code',online)}catch(e){roomMsg('Koneksi ke server putus. Coba lagi.')}}
+async function pushSnap(){if(!online)return;try{const d=await db();await d.from('rooms').update({state:{phase:'play',by:SIDE,prof:myProf(),snap:{pawns,hands,deck,turn,over,last}},updated_at:new Date().toISOString()}).eq('code',online)}catch(e){roomMsg('Koneksi ke server putus. Coba lagi.')}}
 function swapWho(t){return t&&t.replace(/\bLu\b/g,'@@').replace(/\bBot\b/g,'Lu').replace(/@@/g,'Bot')}
 function applySnap(s){token++;$('#start').hidden=true;pawns=s.pawns;hands=s.hands;deck=s.deck;over=s.over;last=s.last?{card:s.last.card,note:swapWho(s.last.note)}:null;sel=act=null;picks=[];if(over){const w=[0,1].find(o=>won(pawns,o));render();if(w!==undefined){recMatch(w===SIDE);tick();$('#ea').innerHTML=w===SIDE?ICON.trophy:ICON.cry;$('#et').textContent=w===SIDE?'Lu menang! Keren banget.':'Lawan menang. Coba lagi, yuk!';$('#end').showModal()}return}startTurn(s.turn)}
-function onMsg(st){if(!st||!online)return;if(st.phase==='join'&&SIDE===0)return startOnline();if(st.phase==='play'&&st.by!==SIDE)applySnap(st.snap)}
+function onMsg(st){if(!st||!online)return;if(st.phase==='join'&&SIDE===0){setOpp(st.prof||null);return startOnline()}if(st.phase==='play'&&st.by!==SIDE){if(st.prof)setOpp(st.prof);applySnap(st.snap)}}
 function startOnline(){newGame();$('#start').hidden=true;startTurn(0);pushSnap();roomMsg('')}
 async function watch(code){const d=await db();if(rch)d.removeChannel(rch);rch=d.channel('room-'+code).on('postgres_changes',{event:'UPDATE',schema:'public',table:'rooms',filter:'code=eq.'+code},p=>onMsg(p.new.state)).subscribe()}
-async function leaveRoom(){if(rch&&sbc)sbc.removeChannel(rch);rch=null;online=false;SIDE=0}
-async function createRoom(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const code=Array.from({length:4},()=>A[Math.random()*A.length|0]).join('');const d=await db();const r=await d.from('rooms').insert({code,state:{phase:'wait'}});if(r.error){roomMsg('Gagal bikin room. Cek koneksi.');return}SIDE=0;online=code;await watch(code);$('#rval').textContent=code;$('#rcode').hidden=false;roomMsg('Kasih kode ini ke teman kamu. Menunggu dia masuk...')}
-async function joinRoom(code){const d=await db();const r=await d.from('rooms').select('state').eq('code',code).maybeSingle();if(r.error){roomMsg('Gagal terhubung ke server.');return}if(!r.data){roomMsg('Room tidak ditemukan.');return}if(r.data.state.phase!=='wait'){roomMsg('Room ini sudah mulai atau penuh.');return}SIDE=1;online=code;await watch(code);await d.from('rooms').update({state:{phase:'join'},updated_at:new Date().toISOString()}).eq('code',code);roomMsg('Tersambung. Menunggu pemain pertama memulai...')}
+async function leaveRoom(){if(rch&&sbc)sbc.removeChannel(rch);rch=null;online=false;SIDE=0;setOpp(null)}
+async function createRoom(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const code=Array.from({length:4},()=>A[Math.random()*A.length|0]).join('');const d=await db();const r=await d.from('rooms').insert({code,state:{phase:'wait',prof:myProf()}});if(r.error){roomMsg('Gagal bikin room. Cek koneksi.');return}SIDE=0;online=code;await watch(code);$('#rval').textContent=code;$('#rcode').hidden=false;roomMsg('Kasih kode ini ke teman kamu. Menunggu dia masuk...')}
+async function joinRoom(code){const d=await db();const r=await d.from('rooms').select('state').eq('code',code).maybeSingle();if(r.error){roomMsg('Gagal terhubung ke server.');return}if(!r.data){roomMsg('Room tidak ditemukan.');return}if(r.data.state.phase!=='wait'){roomMsg('Room ini sudah mulai atau penuh.');return}setOpp(r.data.state.prof||null);SIDE=1;online=code;await watch(code);await d.from('rooms').update({state:{phase:'join',prof:myProf()},updated_at:new Date().toISOString()}).eq('code',code);roomMsg('Tersambung. Menunggu pemain pertama memulai...')}
 $('#mkroom').onclick=()=>{createRoom().catch(()=>roomMsg('Gagal terhubung ke server.'))};
 $('#rgo').onclick=()=>{const c=$('#rin').value.trim().toUpperCase();if(c.length<4){roomMsg('Isi kode 4 karakter dulu.');return}joinRoom(c).catch(()=>roomMsg('Gagal terhubung ke server.'))};
 $('#keluar').onclick=()=>{$('#dlg').close();leaveRoom();last=null;newGame();showPanel('pMenu')};
+$('#go').addEventListener('click',()=>setOpp(null));
 addEventListener('resize',fit);fit();profile();newGame();setTimeout(fit,300);setTimeout(()=>{fit();document.body.classList.add('ok')},400);setTimeout(fit,1200);setTimeout(fit,2500);if(window.ResizeObserver)new ResizeObserver(()=>fit()).observe(document.documentElement);document.addEventListener('focusout',()=>setTimeout(fit,500));
 </script>
 
