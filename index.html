@@ -205,7 +205,7 @@ sfx('sweep');await tween(t,800,u=>{const e=u<.5?2*u*u:1-(-2*u+2)**2/2,k=1-e;g.se
 async function swapAnim(i,j,t){sfx('swap');const A=spot(pawns[i],pawns[i].p),B=spot(pawns[j],pawns[j].p),gs=[i,j].map(k=>$(`.pawn[data-i="${k}"]`)),svg=$('#board');
 const dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1,bow=Math.max(60,len*.28),M=[(A[0]+B[0])/2,(A[1]+B[1])/2];
 const ctl=k=>[M[0]-dy/len*bow*k,M[1]+dx/len*bow*k],C=[ctl(1),ctl(-1)];
-const trails=[[A,B,C[0],pawns[i].o],[B,A,C[1],pawns[j].o]].map(([a,b,c,o])=>S('path',{d:`M${a} Q${c} ${b}`,fill:'none',stroke:o?'#2fc4bd':'#f2776f','stroke-width':5,'stroke-linecap':'round','stroke-dasharray':'2 14'}));
+const trails=[[A,B,C[0],pawns[i].o],[B,A,C[1],pawns[j].o]].map(([a,b,c,o])=>S('path',{d:`M${a} Q${c} ${b}`,fill:'none',stroke:palOf(o).s,'stroke-width':5,'stroke-linecap':'round','stroke-dasharray':'2 14'}));
 const rings=[A,B].map(([x,y])=>S('circle',{cx:x,cy:y,r:14,fill:'none',stroke:'#fff','stroke-width':5}));
 gs.forEach(g=>svg.append(g));
 await tween(t,550,u=>{rings.forEach(r=>{const v=(u*2)%1;r.setAttribute('r',14+v*26);r.setAttribute('opacity',1-v)});gs.forEach((g,k)=>{const[x,y]=k?B:A;g.setAttribute('transform',`translate(${x} ${y-10*u}) scale(${1+.35*u})`)})});
@@ -213,7 +213,7 @@ const icon=S('text',{x:M[0],y:M[1]+18,'text-anchor':'middle','font-size':52,'fon
 await tween(t,1100,u=>{const e=u<.5?2*u*u:1-(-2*u+2)**2/2;gs.forEach((g,k)=>{const a=k?B:A,b=k?A:B,c=C[k],q=1-e,x=q*q*a[0]+2*q*e*c[0]+e*e*b[0],y=q*q*a[1]+2*q*e*c[1]+e*e*b[1];g.setAttribute('transform',`translate(${x} ${y-10}) scale(${1.35+.35*Math.sin(Math.PI*e)})`)})});
 await tween(t,250,u=>{[B,A].forEach(([x,y],k)=>gs[k].setAttribute('transform',`translate(${x} ${y-10*(1-u)}) scale(${1.35-.35*u})`))});
 trails.concat(rings,icon).forEach(e=>e.remove())}
-function plus(o,n){const e=document.createElement('div');e.className='plus';e.textContent=`+${n} kartu`;e.style.cssText=o?'left:520px;top:356px':'left:60px;top:724px';$('#stage').append(e);setTimeout(()=>e.remove(),1800)}
+function plus(o,n){const e=document.createElement('div');e.className='plus';e.textContent=`+${n} kartu`;e.style.cssText=(o===SIDE)?'left:60px;top:724px':'left:520px;top:356px';$('#stage').append(e);setTimeout(()=>e.remove(),1800)}
 /* view */
 const NS='http://www.w3.org/2000/svg';
 const S=(tag,a,parent=$('#board'))=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);parent.append(e);return e};
@@ -243,9 +243,9 @@ function guess(){if(turn!==SIDE||busy||over||!$('#start').hidden)return[];const 
 const list=peek&&peek!==sel?legal(SIDE,c):act?candidates().filter(m=>picks.every((p,i)=>m.picks[i]===p)):legal(SIDE,c),seen=new Map();
 list.forEach(m=>{const legs=m.legs||m.state.map((q,i)=>i).filter(i=>m.act==='Tukar'?m.picks.includes(i):pawns[i].p===null&&m.state[i].p!==null).map(i=>[i]);
 legs.forEach(([i,n])=>{const q=m.state[i];if(q.p===null)return;const xy=spot(q,q.p);seen.set(xy+'|'+q.o,{xy,o:q.o,n:n===undefined?'':n<0?'−'+-n:n})})});return[...seen.values()]}
-function marks(){guess().forEach(({xy:[x,y],o,n})=>{const g=S('g',{class:'mark',transform:`translate(${x} ${y})`});S('circle',{r:14,fill:o?'#2fc4bd':'#f2776f','fill-opacity':.85,stroke:'#fff','stroke-width':3},g);S('text',{y:5,'text-anchor':'middle','font-size':14,'font-weight':800,fill:'#1e1b4b'},g).textContent=n})}
-function board(){const svg=$('#board');svg.replaceChildren();
-const defs=S('defs',{});[['c0','#ffd0c4','#f2776f'],['c1','#c5fbf2','#2fc4bd']].forEach(([id,a,b])=>{const g=S('radialGradient',{id,cx:.35,cy:.3,r:.75},defs);S('stop',{offset:0,'stop-color':a},g);S('stop',{offset:1,'stop-color':b},g)});
+function marks(){guess().forEach(({xy:[x,y],o,n})=>{const g=S('g',{class:'mark',transform:`translate(${x} ${y})`});S('circle',{r:14,fill:palOf(o).s,'fill-opacity':.85,stroke:'#fff','stroke-width':3},g);S('text',{y:5,'text-anchor':'middle','font-size':14,'font-weight':800,fill:'#1e1b4b'},g).textContent=n})}
+function board(){$('#board').style.transform=SIDE?'rotate(180deg)':'';$('#board').style.transformOrigin='378px 566px';const svg=$('#board');svg.replaceChildren();
+const defs=S('defs',{});[['c0',0],['c1',1]].forEach(([id,o])=>{const[a,b]=palOf(o).g;const g=S('radialGradient',{id,cx:.35,cy:.3,r:.75},defs);S('stop',{offset:0,'stop-color':a},g);S('stop',{offset:1,'stop-color':b},g)});
 S('path',{d:glass,fill:'#ffffff38',stroke:'#ffffff99','stroke-width':3,style:'filter:drop-shadow(0 14px 18px #3b237a40)'});
 S('path',{d:glass,fill:'#ffffff30',stroke:'#ffffff80','stroke-width':2,transform:'translate(378 566) scale(.94) translate(-378 -566)'});
 const hole=([x,y],c)=>S('circle',{cx:x,cy:y,r:9.5,fill:c,stroke:'#fff','stroke-width':2});
@@ -408,6 +408,8 @@ async function db(){if(!sbc){const lib=await loadSb();sbc=lib.createClient(SB_UR
 function roomMsg(t){$('#rmsg').textContent=t}
 function myProf(){return{name:store('vp_name')||'verra',photo:store('vp_photo')||null,gender:store('vp_gender')||null}}
 function setOpp(p){oppProf=p||null;const nb=$('#nameB'),av=$('#avB'),svg=av.querySelector('svg');if(!p){nb.textContent='Bot Rhea';av.style.backgroundImage='';av.style.borderColor='';if(svg)svg.hidden=false;return}nb.textContent=p.name||'Lawan';av.style.backgroundImage=p.photo?`url(${p.photo})`:'';if(svg)svg.hidden=!!p.photo;av.style.borderColor=p.gender==='pink'?'#ff4f9e':p.gender==='blue'?'#3b82ff':''}
+const PALS={red:{g:['#ffd0c4','#f2776f'],s:'#f2776f'},teal:{g:['#c5fbf2','#2fc4bd'],s:'#2fc4bd'},pink:{g:['#ffc2e2','#ff2e8f'],s:'#ff4f9e'},blue:{g:['#c3e6ff','#1f6fff'],s:'#3b82ff'}};
+function palOf(o){const mg=store('vp_gender');const mine=mg==='pink'||mg==='blue'?mg:null;if(o===SIDE)return PALS[mine||'red'];if(!online)return PALS.teal;const og=oppProf&&oppProf.gender;const g=(og==='pink'||og==='blue')?og:(mine==='pink'?'blue':mine==='blue'?'pink':'teal');return PALS[g]}
 function advance(n){startTurn(n);if(online)pushSnap()}
 async function pushSnap(){if(!online)return;try{const d=await db();await d.from('rooms').update({state:{phase:'play',by:SIDE,prof:myProf(),snap:{pawns,hands,deck,turn,over,last}},updated_at:new Date().toISOString()}).eq('code',online)}catch(e){roomMsg('Koneksi ke server putus. Coba lagi.')}}
 function swapWho(t){return t&&t.replace(/\bLu\b/g,'@@').replace(/\bBot\b/g,'Lu').replace(/@@/g,'Bot')}
@@ -416,8 +418,8 @@ function onMsg(st){if(!st||!online)return;if(st.phase==='join'&&SIDE===0){setOpp
 function startOnline(){newGame();$('#start').hidden=true;startTurn(0);pushSnap();roomMsg('')}
 async function watch(code){const d=await db();if(rch)d.removeChannel(rch);rch=d.channel('room-'+code).on('postgres_changes',{event:'UPDATE',schema:'public',table:'rooms',filter:'code=eq.'+code},p=>onMsg(p.new.state)).subscribe()}
 async function leaveRoom(){if(rch&&sbc)sbc.removeChannel(rch);rch=null;online=false;SIDE=0;setOpp(null)}
-async function createRoom(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const code=Array.from({length:4},()=>A[Math.random()*A.length|0]).join('');const d=await db();const r=await d.from('rooms').insert({code,state:{phase:'wait',prof:myProf()}});if(r.error){roomMsg('Gagal bikin room. Cek koneksi.');return}SIDE=0;online=code;await watch(code);$('#rval').textContent=code;$('#rcode').hidden=false;roomMsg('Kasih kode ini ke teman kamu. Menunggu dia masuk...')}
-async function joinRoom(code){const d=await db();const r=await d.from('rooms').select('state').eq('code',code).maybeSingle();if(r.error){roomMsg('Gagal terhubung ke server.');return}if(!r.data){roomMsg('Room tidak ditemukan.');return}if(r.data.state.phase!=='wait'){roomMsg('Room ini sudah mulai atau penuh.');return}setOpp(r.data.state.prof||null);SIDE=1;online=code;await watch(code);await d.from('rooms').update({state:{phase:'join',prof:myProf()},updated_at:new Date().toISOString()}).eq('code',code);roomMsg('Tersambung. Menunggu pemain pertama memulai...')}
+async function createRoom(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const code=Array.from({length:4},()=>A[Math.random()*A.length|0]).join('');const d=await db();const r=await d.from('rooms').insert({code,state:{phase:'wait',prof:myProf()}}).select('code');if(r.error){roomMsg('Gagal bikin room: '+r.error.message);return}if(!r.data||!r.data.length){roomMsg('Room tidak tersimpan. Cek SQL dan izin tabel rooms.');return}SIDE=0;online=code;await watch(code);$('#rval').textContent=code;$('#rcode').hidden=false;roomMsg('Kasih kode ini ke teman kamu. Menunggu dia masuk...')}
+async function joinRoom(code){const d=await db();const r=await d.from('rooms').select('code,state').eq('code',code).limit(1);if(r.error){roomMsg('Gagal cari room: '+r.error.message);return}if(!r.data||!r.data.length){roomMsg('Room '+code+' tidak ditemukan. Pastikan kode sama dengan yang ditampilkan host.');return}const st=r.data[0].state;if(st.phase!=='wait'){roomMsg('Room ini sudah mulai atau penuh.');return}setOpp(st.prof||null);SIDE=1;online=code;await watch(code);await d.from('rooms').update({state:{phase:'join',prof:myProf()},updated_at:new Date().toISOString()}).eq('code',code);roomMsg('Tersambung. Menunggu pemain pertama memulai...')}
 $('#mkroom').onclick=()=>{createRoom().catch(()=>roomMsg('Gagal terhubung ke server.'))};
 $('#rgo').onclick=()=>{const c=$('#rin').value.trim().toUpperCase();if(c.length<4){roomMsg('Isi kode 4 karakter dulu.');return}joinRoom(c).catch(()=>roomMsg('Gagal terhubung ke server.'))};
 $('#keluar').onclick=()=>{$('#dlg').close();leaveRoom();last=null;newGame();showPanel('pMenu')};
